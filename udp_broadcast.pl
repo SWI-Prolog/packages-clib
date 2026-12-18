@@ -600,14 +600,18 @@ inbound_proxy_died :-
     thread_property(Self, status(Status)),
     (   catch(recreate_proxy(Status), _, fail)
     ->  print_message(informational,
-                      httpd_restarted_worker(Self))
+                      udp_broadcast(proxy_restarting(Self)))
     ;   done_status_message_level(Status, Level),
         print_message(Level,
-                      httpd_stopped_worker(Self, Status))
+                      udp_broadcast(proxy_stopped(Self, Status)))
     ).
+
+%   The dying proxy gives up its alias, so it can create its
+%   replacement under the same alias.
 
 recreate_proxy(exception(Error)) :-
     recreate_on_error(Error),
+    set_thread(self, alias([])),
     reload_inbound_proxy.
 
 recreate_on_error('$aborted').          % old
@@ -616,7 +620,7 @@ recreate_on_error(time_limit_exceeded).
 
 done_status_message_level(true, silent) :- !.
 done_status_message_level(exception('$aborted'), silent) :- !.
-done_status_message_level(exception(unwind(abort)), silent) :- !.
+done_status_message_level(exception(unwind(_)), silent) :- !.
 done_status_message_level(_, informational).
 
 
@@ -991,3 +995,18 @@ unicast_out_of_scope_request(Scope, From, request(Key, Term)) :-
     udp_public_socket(Scope, _Port, Socket, _FileNo),
     safely((udp_term_string(Scope, reply(Key,Term), Message),
             udp_send(Socket, Message, From, []))).
+
+
+		 /*******************************
+		 *            MESSAGES		*
+		 *******************************/
+
+:- multifile prolog:message//1.
+
+prolog:message(udp_broadcast(Msg)) -->
+    message(Msg).
+
+message(proxy_restarting(Thread)) -->
+    [ 'UDP broadcast: restarting inbound proxy ~p'-[Thread] ].
+message(proxy_stopped(Thread, Status)) -->
+    [ 'UDP broadcast: inbound proxy ~p stopped: ~p'-[Thread, Status] ].

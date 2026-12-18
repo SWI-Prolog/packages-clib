@@ -37,9 +37,11 @@
           ]).
 :- use_module(library(plunit)).
 :- use_module(library(socket)).
+:- use_module(library(udp_broadcast)).
 
 test_udp_sockets :-
-    run_tests([ udp_sockets
+    run_tests([ udp_sockets,
+                udp_broadcast
               ]).
 
 :- begin_tests(udp_sockets).
@@ -67,6 +69,44 @@ test(string, Got == got(hello(String))) :-
     trip(hello(String), Got, [as(term),encoding(utf8)]).
 
 :- end_tests(udp_sockets).
+
+%   Aborting the inbound proxy of library(udp_broadcast) restarts it.
+%   The new proxy reuses the alias and possibly the thread id, so we
+%   compare the OS thread id.
+
+:- begin_tests(udp_broadcast,
+               [ setup(udp_broadcast_initialize(
+                           ip(127,0,0,1),
+                           [ scope(test_udp_restart),
+                             method(unicast),
+                             port(0)
+                           ])),
+                 cleanup(udp_broadcast_close(test_udp_restart))
+               ]).
+
+test(restart_after_abort, true(New \== Old)) :-
+    thread_property(udp_inbound_proxy, system_thread_id(Old)),
+    thread_signal(udp_inbound_proxy, abort),
+    new_proxy(Old, New, 1000).
+
+:- end_tests(udp_broadcast).
+
+new_proxy(Old, New, _) :-
+    catch(( thread_property(udp_inbound_proxy, system_thread_id(New)),
+            thread_property(udp_inbound_proxy, status(running))
+          ), error(existence_error(thread, _), _), fail),
+    New \== Old,
+    !.
+new_proxy(Old, New, N) :-
+    N > 0,
+    sleep(0.01),
+    N1 is N-1,
+    new_proxy(Old, New, N1).
+
+:- multifile user:message_hook/3.
+user:message_hook(abnormal_thread_completion(udp_inbound_proxy(_),
+                                             exception(unwind(abort))),
+                  warning, _).
 
 trip(In, Out, Options) :-
     start_receiver(Port, Options),
