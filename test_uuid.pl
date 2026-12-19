@@ -60,4 +60,22 @@ test(int_version, V-Var == 4-2) :-
     V is (U>>76) /\ 0xf,
     Var is (U>>62) /\ 0x3.
 
+test(v5_text, [ condition(ossp_uuid),
+                all(U == ['e5f6b3bb-4ff4-5f5a-91fe-d5291a856fc1',
+                          'e5f6b3bb-4ff4-5f5a-91fe-d5291a856fc1'])
+              ]) :-
+    member(DNS, ['www.swi-prolog.org', "www.swi-prolog.org"]),
+    uuid(U, [version(5), dns(DNS)]).
+test(v5_utf8, [ condition(ossp_uuid),
+                U == '277a1537-6be0-5f8f-a54f-e346dcd07e4e'
+              ]) :-
+    uuid(U, [version(5), url("https://example.org/caf\u00e9")]).
+test(v3, [ condition(ossp_uuid),
+           U == '48871f40-ecc1-352d-9e14-1a2d61702f7e'
+         ]) :-
+    uuid(U, [version(3), dns('www.swi-prolog.org')]).
+
 :- end_tests(uuid).
+
+ossp_uuid :-
+    current_predicate(uuid:ossp_uuid/2).

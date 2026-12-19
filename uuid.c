@@ -110,7 +110,8 @@ pl_uuid(term_t UUID, term_t options)
   else if ( oid )  { ns = "ns:OID";  nsarg = oid;  }
   else if ( x500 ) { ns = "ns:X500"; nsarg = x500; }
   if ( nsarg )
-  { if ( !PL_get_chars(nsarg, &str, CVT_ATOM|CVT_EXCEPTION) )
+  { if ( !PL_get_chars(nsarg, &str,
+		       CVT_ATOM|CVT_STRING|CVT_LIST|REP_UTF8|CVT_EXCEPTION) )
       return false;
     if ( mode == UUID_MAKE_V1 )
       mode = UUID_MAKE_V3;

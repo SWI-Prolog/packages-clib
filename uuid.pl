@@ -91,7 +91,8 @@ uuid(UUID) :-
 %     * x500(X500)
 %     Provide additional context information for UUIDs using version
 %     3 or 5.  If there is no explicit version option, UUID version
-%     3 is used.
+%     3 is used.  The value is text (atom, string, code or character
+%     list), which is hashed as UTF-8.
 %
 %     * format(+Format)
 %     Representation of the UUID.  Default is =atom=, yielding atoms
