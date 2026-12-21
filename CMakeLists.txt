@@ -18,9 +18,12 @@ endif()
 check_function_exists(syslog HAVE_SYSLOG)
 
 AC_CHECK_HEADERS(malloc.h alloca.h unistd.h sys/time.h fcntl.h
-		 utime.h execinfo.h sys/resource.h crypt.h syslog.h sys/random.h
+		 utime.h execinfo.h sys/resource.h crypt.h syslog.h
 		 sys/types.h sys/wait.h sys/stat.h sys/prctl.h
 		 netinet/tcp.h crt_externs.h poll.h sys/ioctl.h)
+# On macOS, <sys/random.h> uses size_t without including <sys/types.h>
+include(CheckIncludeFiles)
+check_include_files("sys/types.h;sys/random.h" HAVE_SYS_RANDOM_H)
 
 check_type_size("long" SIZEOF_LONG)
 check_type_size("long long" SIZEOF_LONG_LONG)
@@ -28,7 +31,17 @@ check_type_size("long long" SIZEOF_LONG_LONG)
 AC_CHECK_FUNCS(setsid strerror utime getrlimit strcasestr vfork _NSGetEnviron
 	       pipe2 prctl sysconf poll initgroups setgroups chmod
 	       mallinfo mallinfo2 malloc_info open_memstream posix_spawn
-	       gai_strerror hstrerror setpriority tcgetsid getentropy)
+	       gai_strerror hstrerror setpriority tcgetsid)
+
+# getentropy() may be in libc without a public declaration (#1674)
+set(GETENTROPY_HEADERS sys/types.h)
+if(HAVE_UNISTD_H)
+  list(APPEND GETENTROPY_HEADERS unistd.h)
+endif()
+if(HAVE_SYS_RANDOM_H)
+  list(APPEND GETENTROPY_HEADERS sys/random.h)
+endif()
+check_symbol_exists(getentropy "${GETENTROPY_HEADERS}" HAVE_GETENTROPY)
 
 configure_file(config.h.cmake config.h)
 

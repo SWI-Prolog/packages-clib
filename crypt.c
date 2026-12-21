@@ -51,6 +51,7 @@ extern char *crypt(const char *key, const char *setting);
 #include <string.h>
 #include <time.h>
 #ifdef HAVE_SYS_RANDOM_H
+#include <sys/types.h>
 #include <sys/random.h>
 #endif
 #include <fcntl.h>
