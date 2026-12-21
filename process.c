@@ -2004,11 +2004,29 @@ restoreSignals(sigset_t *old)
 #if defined(HAVE_SETSID) && defined(HAVE_TCGETSID) && defined(TIOCSCTTY)
 #define O_ADOPT_CTTY 1
 
+/* tcgetsid(), but valgrind does not know that TIOCGSID writes its
+ * argument and reports the result of tcgetsid() as uninitialised.
+ */
+
+static pid_t
+tty_session(int fd)
+{
+#ifdef TIOCGSID
+  pid_t sid = -1;
+
+  if ( ioctl(fd, TIOCGSID, &sid) < 0 )
+    return -1;
+  return sid;
+#else
+  return tcgetsid(fd);
+#endif
+}
+
 /* Called in the child, after the dup2()s and before the exec. */
 
 static void
 adopt_ctty(void)
-{ if ( isatty(0) && tcgetsid(0) != getsid(0) )
+{ if ( isatty(0) && tty_session(0) != getsid(0) )
   { if ( setsid() != -1 )
       ioctl(0, TIOCSCTTY, 0);
   }
@@ -2045,7 +2063,7 @@ needs_ctty(p_options *info)
   return ( !info->detached &&
 	   (fd=child_stdin_fd(info)) >= 0 &&
 	   isatty(fd) &&
-	   tcgetsid(fd) != getsid(0) );
+	   tty_session(fd) != getsid(0) );
 }
 
 #else
