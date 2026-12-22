@@ -682,6 +682,7 @@ alarm_loop(void * closure)
     }
   }
 
+  UNLOCK();
   free(signalled.bits);
 
   return NULL;
