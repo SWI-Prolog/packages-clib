@@ -84,6 +84,16 @@ test(bad_escape, error(syntax_error(cgi_value))) :-
 test(bad_escape, error(syntax_error(cgi_value))) :-
     setenv('QUERY_STRING', 'a=%4'),
     cgi_get_form(_).
+test(no_value, Out == [flag(''),key(val)]) :-	% issue #74
+    get('flag&key=val', Out).
+test(no_value, Out == [a(1),noval(''),b(2)]) :-
+    get('a=1&noval&b=2', Out).
+test(no_value, Out == [a(1),flag('')]) :-
+    get('a=1&flag', Out).
+test(empty_segment, Out == [a(1),b('x=y')]) :-
+    get('&a=1&&b=x=y&', Out).
+test(empty_query, Out == []) :-
+    get('', Out).
 test(short_post, Out = error(_)) :-
     post('a=1', 10, [], Out).
 test(post, Out == [a(1),b(x)]) :-
@@ -98,6 +108,14 @@ test(multipart, Out == [a(''),b(x),c('')]) :-
             --XX--\r\n',
     atom_length(Body, Len),
     post(Body, Len, ['CONTENT_TYPE'='multipart/form-data; boundary=XX'], Out).
+
+%!  get(+Query, -Form)
+%
+%   Run cgi_get_form/1 on the raw query string Query.
+
+get(Query, Form) :-
+    setenv('QUERY_STRING', Query),
+    cgi_get_form(Form).
 
 %!  post(+Body, +ContentLength, +Env, -Result)
 %

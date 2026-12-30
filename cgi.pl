@@ -83,4 +83,7 @@ the query =|http://myhost.mydomain/cgi-bin/cgidemo?hello=world|=
 %   the data cannot be  obtained,   an  existence_error exception is
 %   raised.
 %
+%   A parameter without a `=` is returned with the empty atom as value,
+%   i.e., ``flag&key=val`` yields `[flag(''),key(val)]`.
+%
 %   @param Form is a list of Name(Value) terms.

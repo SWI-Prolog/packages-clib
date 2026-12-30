@@ -127,48 +127,51 @@ break_form_argument(const char *formdata,
 		    void *closure)
 { while ( *formdata )
   { char value[SHORTVALUE];
-    char *eq = strchr(formdata, '=');
+    const char *end = strchr(formdata, '&');
+    const char *eq;
+    const char *val;
+    size_t nlen, vlen;
 
-    if ( eq )
-    { size_t nlen = eq-formdata;
-      char *end;
-      size_t vlen;
+    if ( !end )
+      end = formdata+strlen(formdata);	/* end of the string */
 
-      eq++;
-      end = strchr(eq, '&');
-      if ( !end )
-	end = eq+strlen(eq);		/* end of the string */
-
-      vlen = form_argument_decode(eq, end-eq, value, SHORTVALUE);
-      if ( vlen == (size_t)-1 )
-      { return PL_syntax_error("cgi_value", NULL);
-      } else if ( vlen >= SHORTVALUE )
-      { char *buf;
-
-	if ( (buf=malloc(vlen+1)) )
-	{ size_t vlen2 = form_argument_decode(eq, end-eq, buf, vlen+1);
-	  bool rc;
-
-	  assert(vlen2 == vlen);
-	  rc = (func)(formdata, nlen, buf, vlen2, closure);
-	  free(buf);
-
-	  if ( !rc )
-	    return false;
-	} else
-	  return PL_resource_error("memory");
-      } else
-      { if ( !(func)(formdata, nlen, value, vlen, closure) )
-	  return false;
-      }
-
-      if ( *end )
-	formdata = end+1;
-      else
-	formdata = end;
-    } else
-    { break;
+    if ( end == formdata )		/* empty segment: skip the & */
+    { formdata++;
+      continue;
     }
+
+    if ( (eq = memchr(formdata, '=', end-formdata)) )
+    { nlen = eq-formdata;
+      val  = eq+1;
+    } else				/* no =: name with empty value */
+    { nlen = end-formdata;
+      val  = end;
+    }
+
+    vlen = form_argument_decode(val, end-val, value, SHORTVALUE);
+    if ( vlen == (size_t)-1 )
+    { return PL_syntax_error("cgi_value", NULL);
+    } else if ( vlen >= SHORTVALUE )
+    { char *buf;
+
+      if ( (buf=malloc(vlen+1)) )
+      { size_t vlen2 = form_argument_decode(val, end-val, buf, vlen+1);
+	bool rc;
+
+	assert(vlen2 == vlen);
+	rc = (func)(formdata, nlen, buf, vlen2, closure);
+	free(buf);
+
+	if ( !rc )
+	  return false;
+      } else
+	return PL_resource_error("memory");
+    } else
+    { if ( !(func)(formdata, nlen, value, vlen, closure) )
+	return false;
+    }
+
+    formdata = *end ? end+1 : end;
   }
 
   return true;
