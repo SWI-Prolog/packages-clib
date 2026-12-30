@@ -39,6 +39,8 @@
 
 :- use_module(library(plunit)).
 :- use_module(library(apply)).
+:- use_module(library(filesex),
+	      [directory_file_path/3, delete_directory_and_contents/1]).
 :- use_module(library(lists)).
 :- use_module(library(option)).
 :- use_module(library(readutil)).
@@ -46,8 +48,28 @@
 :- use_module(library(desktop)).
 
 test_desktop :-
-    run_tests([ desktop_open
-	      ]).
+    call_cleanup(run_tests([ desktop_open
+			   ]),
+		 delete_private_dir).
+
+%!  private_dir(-Dir) is det.
+%
+%   Directory for our files.  This must be private to this process as
+%   tests of different builds may run concurrently.
+
+:- dynamic
+    private_dir_store/1.
+
+private_dir(Dir) :-
+    private_dir_store(Dir),
+    !.
+private_dir(Dir) :-
+    tmp_directory(test_desktop, Dir),
+    asserta(private_dir_store(Dir)).
+
+delete_private_dir :-
+    forall(retract(private_dir_store(Dir)),
+           delete_directory_and_contents(Dir)).
 
 /* Tests desktop_open/2 using a Prolog process that records the arguments
    it receives rather than a real document opener.
@@ -153,8 +175,8 @@ tmp_dir(Dir) :-
     current_prolog_flag(tmp_dir, Dir).
 
 test_file(Name, Path) :-
-    tmp_dir(Tmp),
-    atomic_list_concat([Tmp, /, 'pl_desktop_open_', Name], Path).
+    private_dir(Dir),
+    directory_file_path(Dir, Name, Path).
 
 %!  os_file(+File, -OsFile) is det.
 %
