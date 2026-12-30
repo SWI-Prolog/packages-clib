@@ -261,6 +261,11 @@ uri_data(Field,     _, _N, _New) =>
 %   ?- uri_query_components('a=b&c=d%2Bw&n=VU%20Amsterdam', Q).
 %   Q = [a=b, c='d+w', n='VU Amsterdam'].
 %   ```
+%
+%   When decoding, both `&` and `;` separate  elements.  An  element
+%   without a `=` is returned with the empty atom as value and empty
+%   elements are skipped.  E.g., ``flag&key=val`` is decoded as
+%   `[flag='', key=val]`.
 
 
 %!  uri_authority_components(+Authority, -Components) is det.

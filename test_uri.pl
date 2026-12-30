@@ -139,6 +139,18 @@ test(encode, Q == [name=Value]) :-
     atom_codes(Value, VL),
     uri_query_components(QS, [name=Value]),
     uri_query_components(QS, Q).
+test(no_value, Q == [flag='',key=val]) :-
+    uri_query_components('flag&key=val', Q).
+test(no_value, Q == [a='1',noval='',b='2']) :-
+    uri_query_components('a=1;noval;b=2', Q).
+test(no_value, Q == [a='1',flag='']) :-
+    uri_query_components('a=1&flag', Q).
+test(no_value, Q == ['a b'='']) :-
+    uri_query_components('a%20b', Q).
+test(empty_segment, Q == [a='1',b='x=y',c='']) :-
+    uri_query_components('&a=1&&b=x=y&c=&', Q).
+test(empty_query, Q == []) :-
+    uri_query_components('&', Q).
 
 :- end_tests(uri_query).
 

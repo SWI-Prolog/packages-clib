@@ -960,15 +960,17 @@ unify_query_string_components(term_t list, size_t len, const pl_wchar_t *qs)
     { range name, value;
 
       name.start = qs;
-      name.end   = skip_not(qs, end, L"=");
-      if ( name.end < end )
+      name.end   = skip_not(qs, end, L"=&;");
+      if ( name.end < end && name.end[0] == '=' )
       { value.start = name.end+1;
 	value.end   = skip_not(value.start, end, L"&;");
-
-	qs = value.end+1;
-      } else
-      { return PL_syntax_error("illegal_uri_query", NULL);
+      } else				/* no =: name with empty value */
+      { value.start = value.end = name.end;
       }
+
+      qs = value.end+1;
+      if ( value.end == name.start )	/* empty segment */
+	continue;
 
       PL_STRINGS_MARK();
       PL_put_variable(nv+0);
