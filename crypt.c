@@ -98,7 +98,7 @@ random_salt(char *salt, size_t n)
   if ( !done && getentropy(bytes, n) == 0 )
     done = true;
 #endif
-#ifdef O_RDONLY
+#if defined(O_RDONLY) && !defined(__WINDOWS__)
   if ( !done )
   { int fd = open("/dev/urandom", O_RDONLY);
 
